@@ -19,6 +19,7 @@
     photoTransform: { offsetX: 0, offsetY: 0, zoom: 1, rotation: 0 },
 
     frameId: 'classic-club',
+    frameCatId: 'all',
     paletteId: 'original',
     stickerSheen: true,
     showFrameCaption: true,
@@ -644,18 +645,58 @@
   // UI Builders & Event Wiring
   // =========================================================================
 
-  function buildFrameThumbnails() {
+  const frameThumbCache = new Map();
+
+  function buildFrameCategories() {
+    const wrap = $('frame-cats');
+    if (!wrap || !P.FRAME_CATEGORIES) return;
+    wrap.innerHTML = '';
+    P.FRAME_CATEGORIES.forEach((cat) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cat-btn' + (cat.id === state.frameCatId ? ' is-active' : '');
+      btn.textContent = cat.label;
+      btn.addEventListener('click', () => {
+        state.frameCatId = cat.id;
+        buildFrameCategories();
+        renderFrameGrid();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderFrameGrid() {
     const grid = $('frame-grid');
     grid.innerHTML = '';
-    const thumbPhoto = P.getSampleImage('sunset');
+    const filtered = state.frameCatId === 'all'
+      ? P.FRAMES
+      : P.FRAMES.filter((f) => f.category === state.frameCatId);
 
-    P.FRAMES.forEach((frame) => {
+    $('frame-count-pill').textContent = `${filtered.length}種類`;
+
+    filtered.forEach((frame) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'frame-card' + (frame.id === state.frameId ? ' is-active' : '');
       btn.dataset.frameId = frame.id;
 
-      // Render crisp mini thumbnail using the actual frame renderer!
+      const tc = frameThumbCache.get(frame.id);
+      if (tc) btn.appendChild(tc);
+
+      const label = document.createElement('span');
+      label.className = 'frame-card-name';
+      label.textContent = frame.name;
+
+      btn.appendChild(label);
+      btn.addEventListener('click', () => selectFrame(frame.id));
+      grid.appendChild(btn);
+    });
+  }
+
+  function buildFrameThumbnails() {
+    const thumbPhoto = P.getSampleImage('sunset');
+
+    P.FRAMES.forEach((frame) => {
       const tc = document.createElement('canvas');
       tc.width = 225;
       tc.height = 285;
@@ -671,15 +712,11 @@
       tctx.restore();
       frame.drawOverlay(tctx, W, H, null, frame.defaultCaption);
 
-      const label = document.createElement('span');
-      label.className = 'frame-card-name';
-      label.textContent = frame.name;
-
-      btn.appendChild(tc);
-      btn.appendChild(label);
-      btn.addEventListener('click', () => selectFrame(frame.id));
-      grid.appendChild(btn);
+      frameThumbCache.set(frame.id, tc);
     });
+
+    buildFrameCategories();
+    renderFrameGrid();
   }
 
   function selectFrame(frameId) {
@@ -897,7 +934,19 @@
     { frameId: 'neon-starry', filterId: 'cyber00', text: 'エモい瞬間', style: 'neon', font: 'cute', color: '#ff64c8', deco: 'sparkle' },
     { frameId: 'sunflower-sky', filterId: 'utsurun98', text: '青春だーっ！', style: 'double-outline', font: 'pop', color: '#ff8c2b', deco: 'star' },
     { frameId: 'angel-dream', filterId: 'gal99', text: '天使すぎる♡', style: 'white-outline', font: 'cute', color: '#ff6fa8', deco: 'wings' },
-    { frameId: 'harajuku-checker', filterId: 'flash95', text: '超サイコー★', style: 'ribbon', font: 'pop', color: '#ff3f95', deco: 'smiley' }
+    { frameId: 'harajuku-checker', filterId: 'flash95', text: '超サイコー★', style: 'ribbon', font: 'pop', color: '#ff3f95', deco: 'smiley' },
+    { frameId: 'leopard-gal', filterId: 'gal99', text: 'チョベリグ！', style: 'double-outline', font: 'pop', color: '#ff3f95', deco: 'twin-heart' },
+    { frameId: 'film-35mm', filterId: 'utsurun98', text: '忘れないよ', style: 'white-outline', font: 'mincho', color: '#3b2042', deco: 'sparkle' },
+    { frameId: 'win95-desktop', filterId: 'flash95', text: '平成メモリー', style: 'neon', font: 'pixel', color: '#25b8f5', deco: 'pixel-heart' },
+    { frameId: 'star-cutout', filterId: 'flash95', text: 'キメ顔☆', style: 'rainbow', font: 'pop', color: '#ff4796', deco: 'star' },
+    { frameId: 'tartan-school', filterId: 'sunset97', text: '放課後メモリー', style: 'ribbon', font: 'cute', color: '#ff4757', deco: 'ribbon' },
+    { frameId: 'cherry-cream', filterId: 'utsurun98', text: 'お気に入り♪', style: 'bubble', font: 'cute', color: '#ff4757', deco: 'cherry' },
+    { frameId: 'bubble-mermaid', filterId: 'gal99', text: 'キュン♡', style: 'white-outline', font: 'cute', color: '#8b6bff', deco: 'sparkle' },
+    { frameId: 'wanted-poster', filterId: 'sunset97', text: '超かわいい☆', style: 'double-outline', font: 'pop', color: '#ff4757', deco: 'star' },
+    { frameId: 'magazine-cover', filterId: 'gal99', text: '写りよすぎ！', style: 'bubble', font: 'pop', color: '#ff3f95', deco: 'crown' },
+    { frameId: 'hanabi-yukata', filterId: 'cyber00', text: '花火きれいだったね', style: 'neon', font: 'mincho', color: '#ffd22b', deco: 'sparkle' },
+    { frameId: 'pastel-bear', filterId: 'gal99', text: 'なかよし♡', style: 'white-outline', font: 'cute', color: '#ff6fa8', deco: 'heart' },
+    { frameId: 'snow-xmas', filterId: 'cyber00', text: 'たいせつな日', style: 'neon', font: 'mincho', color: '#52e3ff', deco: 'sparkle' }
   ];
   let lastOmakaseIdx = -1;
 

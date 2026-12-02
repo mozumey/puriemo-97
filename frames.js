@@ -553,8 +553,292 @@
     return pal && pal[key] ? pal[key] : fallback;
   }
 
+  // Extra Vector Helpers for Frames 13-24
+  function traceChubbyStarPath(ctx, cx, cy, outerR, innerR) {
+    const pts = 5;
+    ctx.beginPath();
+    for (let i = 0; i < pts * 2; i++) {
+      const a0 = (i * Math.PI) / pts - Math.PI / 2;
+      const a1 = ((i + 1) * Math.PI) / pts - Math.PI / 2;
+      const r0 = i % 2 === 0 ? outerR : innerR;
+      const r1 = (i + 1) % 2 === 0 ? outerR : innerR;
+      const x0 = cx + Math.cos(a0) * r0;
+      const y0 = cy + Math.sin(a0) * r0;
+      const x1 = cx + Math.cos(a1) * r1;
+      const y1 = cy + Math.sin(a1) * r1;
+      const mx = (x0 + x1) / 2;
+      const my = (y0 + y1) / 2;
+      if (i === 0) {
+        const aPrev = ((pts * 2 - 1) * Math.PI) / pts - Math.PI / 2;
+        const xp = cx + Math.cos(aPrev) * innerR;
+        const yp = cy + Math.sin(aPrev) * innerR;
+        ctx.moveTo((xp + x0) / 2, (yp + y0) / 2);
+      }
+      ctx.quadraticCurveTo(x0, y0, mx, my);
+    }
+    ctx.closePath();
+  }
+
+  function drawLeopardPattern(ctx, W, H, baseCol, spotFill, ringCol) {
+    ctx.fillStyle = baseCol;
+    ctx.fillRect(0, 0, W, H);
+    let seed = 199809;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (let y = 26; y < H + 30; y += 72) {
+      for (let x = 24; x < W + 30; x += 78) {
+        const cx = x + (rand() - 0.5) * 44;
+        const cy = y + (rand() - 0.5) * 40;
+        const r = 16 + rand() * 14;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rand() * Math.PI * 2);
+        // Inner warm spot
+        ctx.fillStyle = spotFill;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.85, r * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Broken leopard ring C-arcs
+        ctx.strokeStyle = ringCol;
+        ctx.lineWidth = 6 + rand() * 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0.25, 2.3);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.96, 3.1, 5.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawTartanPlaid(ctx, W, H, baseCol, bandA, bandB, stripeGold) {
+    ctx.fillStyle = baseCol;
+    ctx.fillRect(0, 0, W, H);
+    const step = 110;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = bandA;
+    for (let x = 0; x < W; x += step) ctx.fillRect(x, 0, 38, H);
+    for (let y = 0; y < H; y += step) ctx.fillRect(0, y, W, 38);
+
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = bandB;
+    for (let x = 48; x < W; x += step) ctx.fillRect(x, 0, 14, H);
+    for (let y = 48; y < H; y += step) ctx.fillRect(0, y, W, 14);
+
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = stripeGold;
+    for (let x = 76; x < W; x += step) ctx.fillRect(x, 0, 4, H);
+    for (let y = 76; y < H; y += step) ctx.fillRect(0, y, W, 4);
+    ctx.restore();
+  }
+
+  function drawSoapBubble(ctx, cx, cy, r) {
+    ctx.save();
+    const g = ctx.createRadialGradient(cx - r * 0.28, cy - r * 0.28, r * 0.1, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,255,0.65)');
+    g.addColorStop(0.55, 'rgba(180,240,255,0.18)');
+    g.addColorStop(0.82, 'rgba(255,175,235,0.42)');
+    g.addColorStop(1, 'rgba(255,255,255,0.88)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    // Specular window shine
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r * 0.34, cy - r * 0.34, r * 0.22, r * 0.11, -0.65, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCherryPair(ctx, cx, cy, size, rot) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot || 0);
+    // White sticker stem outline + green stem
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const traceStems = () => {
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.26, size * 0.14);
+      ctx.quadraticCurveTo(-size * 0.12, -size * 0.32, size * 0.08, -size * 0.48);
+      ctx.quadraticCurveTo(size * 0.2, -size * 0.2, size * 0.26, size * 0.18);
+    };
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 11;
+    traceStems();
+    ctx.stroke();
+    ctx.strokeStyle = '#38b864';
+    ctx.lineWidth = 5;
+    traceStems();
+    ctx.stroke();
+
+    // Little leaf
+    ctx.save();
+    ctx.translate(size * 0.14, -size * 0.44);
+    ctx.rotate(0.45);
+    ctx.fillStyle = '#47cf74';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(size * 0.16, 0, size * 0.2, size * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Two glossy red cherries
+    [[-0.26, 0.22], [0.25, 0.26]].forEach(([bx, by]) => {
+      const px = bx * size;
+      const py = by * size;
+      const g = ctx.createRadialGradient(px - size * 0.07, py - size * 0.07, 2, px, py, size * 0.24);
+      g.addColorStop(0, '#ff85a2');
+      g.addColorStop(0.5, '#f01e4f');
+      g.addColorStop(1, '#a60d33');
+      ctx.beginPath();
+      ctx.arc(px, py, size * 0.23, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 7;
+      ctx.stroke();
+      ctx.fillStyle = g;
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.ellipse(px - size * 0.08, py - size * 0.08, size * 0.06, size * 0.04, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawFirework(ctx, cx, cy, r, col1, col2) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    const rays = 16;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < rays; i++) {
+      const a = (i / rays) * Math.PI * 2;
+      ctx.strokeStyle = i % 2 === 0 ? col1 : col2;
+      ctx.shadowColor = i % 2 === 0 ? col1 : col2;
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r * 0.18, Math.sin(a) * r * 0.18);
+      ctx.lineTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawSnowflake(ctx, cx, cy, r, color) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = color || '#ffffff';
+    ctx.lineWidth = Math.max(2.5, r * 0.09);
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(140, 210, 255, 0.7)';
+    ctx.shadowBlur = 10;
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.rotate((i * Math.PI) / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(-r * 0.24, -r * 0.76);
+      ctx.moveTo(0, -r * 0.55);
+      ctx.lineTo(r * 0.24, -r * 0.76);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawTeddyHead(ctx, cx, cy, s, rot) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot || 0);
+    const fur = '#d49a6a';
+    const inner = '#ffdfb8';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 8;
+    // Ears
+    [[-0.36, -0.34], [0.36, -0.34]].forEach(([ex, ey]) => {
+      ctx.beginPath();
+      ctx.arc(ex * s, ey * s, s * 0.21, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = fur;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ex * s, ey * s, s * 0.11, 0, Math.PI * 2);
+      ctx.fillStyle = inner;
+      ctx.fill();
+    });
+    // Face
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s * 0.48, s * 0.42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = fur;
+    ctx.fill();
+    // Muzzle
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.ellipse(0, s * 0.1, s * 0.21, s * 0.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(255, 130, 175, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(-s * 0.26, s * 0.08, s * 0.09, s * 0.06, 0, 0, Math.PI * 2);
+    ctx.ellipse(s * 0.26, s * 0.08, s * 0.09, s * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes & nose
+    ctx.fillStyle = '#4a2a1d';
+    ctx.beginPath();
+    ctx.arc(-s * 0.17, -s * 0.06, s * 0.055, 0, Math.PI * 2);
+    ctx.arc(s * 0.17, -s * 0.06, s * 0.055, 0, Math.PI * 2);
+    ctx.ellipse(0, s * 0.04, s * 0.075, s * 0.052, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Tiny bow on ear
+    drawRibbonBow(ctx, s * 0.28, -s * 0.34, s * 0.36, '#ff64aa', '#ffffff');
+    ctx.restore();
+  }
+
+  function drawStarburst(ctx, cx, cy, outerR, innerR, spikes, fill, stroke) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / spikes;
+      const px = Math.cos(a) * r;
+      const py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // =========================================================================
-  // 12 Authentic Early-Purikura Frames
+  // 24 Authentic Early-Purikura Frames
   // =========================================================================
 
   Purikura.FRAMES = [
@@ -1449,8 +1733,790 @@
           textStrokeW: 8
         });
       }
+    },
+
+    // 13. ヒョウ柄ギャル '98 (90s Shibuya Pink Leopard Gal Frame)
+    {
+      id: 'leopard-gal',
+      name: "ヒョウ柄ギャル '98",
+      defaultCaption: '★ チョベリグ♡ギャル ★',
+      photoBox: { x: 84, y: 126, w: 732, h: 822 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 84, 126, 732, 822, 32);
+      },
+      drawBg(ctx, W, H, pal) {
+        const base = col(pal, 'secondary', '#ffd9ec');
+        const spot = col(pal, 'primary', '#ff8ac4');
+        const ring = '#5c2443';
+        drawLeopardPattern(ctx, W, H, base, spot, ring);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const gold = '#ffd84d';
+        const hotPink = col(pal, 'accent', '#ff2f8c');
+        // Fluffy white fur / scalloped glam border
+        drawScallopBorder(ctx, 84, 126, 732, 822, 26, 15, '#ffffff');
+        ctx.save();
+        roundedRectPath(ctx, 84, 126, 732, 822, 32);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Glam golden hearts & sparkling rhinestones
+        drawMiniHeart(ctx, 102, 134, 64, hotPink, gold, 5, -0.24);
+        drawMiniHeart(ctx, 800, 138, 58, gold, '#ffffff', 5, 0.22);
+        drawMiniHeart(ctx, 98, 938, 56, gold, '#ffffff', 5, -0.2);
+        drawMiniHeart(ctx, 798, 934, 66, hotPink, gold, 5, 0.25);
+        drawSparkle4(ctx, 174, 96, 26, '#ffffff', gold);
+        drawSparkle4(ctx, 732, 974, 28, '#fff58c', hotPink);
+        drawSparkle4(ctx, 836, 490, 22, '#ffffff', hotPink);
+
+        drawCaptionBadge(ctx, W / 2, H - 92, caption, {
+          fontSize: 38,
+          font: '900 38px "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif',
+          pillBg: '#2b1323',
+          pillStroke: gold,
+          pillStrokeW: 5,
+          textColor: '#ff7ec4',
+          textStroke: '#ffffff',
+          textStrokeW: 5
+        });
+      }
+    },
+
+    // 14. 35mmフィルム写真 (90s Classic Negative Film Strip)
+    {
+      id: 'film-35mm',
+      name: '35mmフィルム',
+      defaultCaption: "フィルムの記憶 '98",
+      photoBox: { x: 112, y: 114, w: 676, h: 860 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 112, 114, 676, 860, 10);
+      },
+      drawBg(ctx, W, H) {
+        ctx.fillStyle = '#1b181c';
+        ctx.fillRect(0, 0, W, H);
+        // Subtle warm film edge sheen
+        const sheen = ctx.createLinearGradient(0, 0, W, 0);
+        sheen.addColorStop(0, 'rgba(255, 160, 80, 0.08)');
+        sheen.addColorStop(0.5, 'rgba(0,0,0,0)');
+        sheen.addColorStop(1, 'rgba(255, 160, 80, 0.08)');
+        ctx.fillStyle = sheen;
+        ctx.fillRect(0, 0, W, H);
+
+        // Sprocket perforations along left and right edges
+        ctx.fillStyle = '#f5eff2';
+        for (let y = 34; y < H - 30; y += 78) {
+          roundedRectPath(ctx, 26, y, 42, 46, 8);
+          ctx.fill();
+          roundedRectPath(ctx, W - 68, y, 42, 46, 8);
+          ctx.fill();
+        }
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const amber = col(pal, 'primary', '#ff9b3d');
+        // Crisp film gate frame line
+        ctx.save();
+        roundedRectPath(ctx, 112, 114, 676, 860, 10);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Orange 35mm emulsion edge codes
+        ctx.font = '700 22px "DotGothic16", monospace';
+        ctx.fillStyle = amber;
+        ctx.shadowColor = amber;
+        ctx.shadowBlur = 8;
+        ctx.textAlign = 'left';
+        ctx.fillText('PURI-COLOR 400   ▶ 19A', 118, 72);
+        ctx.textAlign = 'right';
+        ctx.fillText('DX 36 EXP', W - 118, 72);
+
+        // Subtle warm light leak on left edge of photo
+        const leak = ctx.createLinearGradient(112, 114, 240, 260);
+        leak.addColorStop(0, 'rgba(255, 120, 60, 0.26)');
+        leak.addColorStop(1, 'rgba(255, 120, 60, 0)');
+        ctx.fillStyle = leak;
+        ctx.fillRect(112, 114, 150, 860);
+        ctx.restore();
+
+        drawCaptionBadge(ctx, W / 2, H - 82, caption, {
+          fontSize: 32,
+          font: '700 32px "DotGothic16", "Shippori Mincho", monospace',
+          textColor: '#ffd48a',
+          shadow: amber
+        });
+      }
+    },
+
+    // 15. 平成パソコン窓 (Retro Win95 / Mac OS 8 Computer Window!)
+    {
+      id: 'win95-desktop',
+      name: '平成パソコン窓',
+      defaultCaption: 'ぷりくら.exe',
+      photoBox: { x: 86, y: 194, w: 728, h: 778 },
+      clipPath(ctx) {
+        ctx.beginPath();
+        ctx.rect(86, 194, 728, 778);
+        ctx.closePath();
+      },
+      drawBg(ctx, W, H, pal) {
+        // Classic 90s retro desktop teal/pastel background
+        ctx.fillStyle = col(pal, 'secondary', '#48b5b5');
+        ctx.fillRect(0, 0, W, H);
+        // Subtle 2px CRT dither grid
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        for (let y = 0; y < H; y += 10) {
+          for (let x = (y % 20 === 0 ? 0 : 5); x < W; x += 10) {
+            ctx.fillRect(x, y, 2, 2);
+          }
+        }
+
+        // 3D beveled retro OS window box
+        const wx = 54, wy = 56, ww = W - 108, wh = H - 112;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(wx + 8, wy + 8, ww, wh);
+        ctx.fillStyle = '#dedce4';
+        ctx.fillRect(wx, wy, ww, wh);
+
+        // White top/left highlight & dark bottom/right bevel
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(wx, wy, ww, 5);
+        ctx.fillRect(wx, wy, 5, wh);
+        ctx.fillStyle = '#6c6878';
+        ctx.fillRect(wx, wy + wh - 5, ww, 5);
+        ctx.fillRect(wx + ww - 5, wy, 5, wh);
+
+        // Classic 90s gradient title bar
+        const tb = ctx.createLinearGradient(wx + 12, wy + 12, wx + ww - 12, wy + 12);
+        tb.addColorStop(0, col(pal, 'accent', '#2845b8'));
+        tb.addColorStop(1, col(pal, 'primary', '#ff64b8'));
+        ctx.fillStyle = tb;
+        ctx.fillRect(wx + 12, wy + 12, ww - 24, 62);
+
+        // Window control buttons (_, □, ×)
+        const labels = ['_', '□', '×'];
+        labels.forEach((lbl, idx) => {
+          const bx = wx + ww - 166 + idx * 48;
+          const by = wy + 22;
+          ctx.fillStyle = '#dedce4';
+          ctx.fillRect(bx, by, 40, 40);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(bx, by, 40, 3);
+          ctx.fillRect(bx, by, 3, 40);
+          ctx.fillStyle = '#555260';
+          ctx.fillRect(bx, by + 37, 40, 3);
+          ctx.fillRect(bx + 37, by, 3, 40);
+          ctx.fillStyle = '#221d2b';
+          ctx.font = '700 26px "DotGothic16", monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, bx + 20, by + 20);
+        });
+
+        // Menu bar
+        ctx.fillStyle = '#2b2436';
+        ctx.font = '700 23px "DotGothic16", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ファイル(F)   編集(E)   フレーム(M)   ヘルプ(H)', wx + 28, wy + 106);
+        ctx.fillStyle = '#aba6b8';
+        ctx.fillRect(wx + 14, wy + 126, ww - 28, 3);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        // Inset sunken photo border
+        ctx.save();
+        ctx.strokeStyle = '#6c6878';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(84, 192, 732, 782);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(818, 192);
+        ctx.lineTo(818, 976);
+        ctx.lineTo(84, 976);
+        ctx.stroke();
+
+        // Title bar text
+        if (caption) {
+          ctx.font = '700 32px "DotGothic16", monospace';
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💾 ' + caption, 84, 99);
+        }
+
+        // Bottom status bar
+        ctx.fillStyle = '#4e485c';
+        ctx.font = '700 21px "DotGothic16", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('READY  //  1997年 インターネット老人会', 86, H - 88);
+        ctx.textAlign = 'right';
+        ctx.fillText('100% ♥', W - 86, H - 88);
+        ctx.restore();
+      }
+    },
+
+    // 16. キラキラ星窓 (Big Star-Shaped Cutout Window!)
+    {
+      id: 'star-cutout',
+      name: 'キラキラ星窓',
+      defaultCaption: '☆ スーパースター ☆',
+      photoBox: { x: 75, y: 120, w: 750, h: 760 },
+      dateBox: { x: 260, y: 365, w: 380, h: 315 },
+      clipPath(ctx, W) {
+        traceChubbyStarPath(ctx, W / 2, 520, 445, 250);
+      },
+      drawBg(ctx, W, H, pal) {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, col(pal, 'primary', '#59d8ff'));
+        g.addColorStop(0.5, col(pal, 'secondary', '#fff38a'));
+        g.addColorStop(1, col(pal, 'accent', '#ff7ec4'));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Radiating pastel sunburst stripes behind star
+        ctx.save();
+        ctx.translate(W / 2, 520);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        for (let i = 0; i < 12; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.arc(0, 0, 760, (i * Math.PI) / 6, (i * Math.PI) / 6 + 0.22);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const accent = col(pal, 'accent', '#ff4fa3');
+        ctx.save();
+        traceChubbyStarPath(ctx, W / 2, 520, 445, 250);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 24;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+        ctx.strokeStyle = '#ffcb2b';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.restore();
+
+        // Orbiting stars & sparkles
+        drawStar(ctx, 130, 164, 48, 22, 5, '#ffe03d', '#ffffff', 5, -0.25);
+        drawStar(ctx, 775, 168, 44, 20, 5, '#ff64b8', '#ffffff', 5, 0.25);
+        drawSparkle4(ctx, 118, 800, 32, '#ffffff', accent);
+        drawSparkle4(ctx, 786, 792, 34, '#fff275', '#25b8f5');
+        drawMiniHeart(ctx, 168, 256, 38, '#ff5ca8', '#ffffff', 4, -0.2);
+        drawMiniHeart(ctx, 735, 265, 38, '#4dd2ff', '#ffffff', 4, 0.2);
+
+        drawCaptionBadge(ctx, W / 2, H - 96, caption, {
+          fontSize: 38,
+          font: '900 38px "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif',
+          pillBg: '#ffffff',
+          pillStroke: accent,
+          pillStrokeW: 6,
+          textColor: accent,
+          shadow: 'rgba(180,50,120,0.22)'
+        });
+      }
+    },
+
+    // 17. 放課後タータンチェック (Classic 90s School Skirt Plaid)
+    {
+      id: 'tartan-school',
+      name: '放課後タータン',
+      defaultCaption: '♡ 放課後だいすき ♡',
+      photoBox: { x: 84, y: 120, w: 732, h: 830 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 84, 120, 732, 830, 26);
+      },
+      drawBg(ctx, W, H, pal) {
+        drawTartanPlaid(
+          ctx,
+          W,
+          H,
+          col(pal, 'accent', '#c92a49'),
+          col(pal, 'primary', '#1c315e'),
+          '#1b6e4c',
+          '#ffe066'
+        );
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        // Stitched cream school-patch inner frame
+        ctx.save();
+        roundedRectPath(ctx, 84, 120, 732, 830, 26);
+        ctx.strokeStyle = '#fffdf5';
+        ctx.lineWidth = 20;
+        ctx.stroke();
+        ctx.strokeStyle = '#c92a49';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([9, 7]);
+        ctx.stroke();
+        ctx.restore();
+
+        // School sailor ribbons & star pins
+        drawRibbonBow(ctx, 114, 134, 72, '#1c315e', '#ffffff');
+        drawRibbonBow(ctx, 788, 926, 72, '#ff4d88', '#ffffff');
+        drawStar(ctx, 794, 134, 40, 18, 5, '#ffe052', '#ffffff', 5, 0.2);
+        drawMiniHeart(ctx, 108, 928, 52, '#ffe052', '#ffffff', 4, -0.2);
+
+        drawCaptionBadge(ctx, W / 2, H - 90, caption, {
+          fontSize: 36,
+          font: '700 36px "Hachi Maru Pop", "M PLUS Rounded 1c", sans-serif',
+          pillBg: '#fffdf5',
+          pillStroke: '#1c315e',
+          pillStrokeW: 5,
+          textColor: '#c92a49'
+        });
+      }
+    },
+
+    // 18. 純喫茶チェリー＆ドット (Retro Cafe Mint & Cherries)
+    {
+      id: 'cherry-cream',
+      name: '純喫茶チェリー',
+      defaultCaption: '♪ クリームソーダ気分 ♪',
+      photoBox: { x: 86, y: 118, w: 728, h: 830 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 86, 118, 728, 830, 34);
+      },
+      drawBg(ctx, W, H, pal) {
+        const mint = col(pal, 'primary', '#74e8c9');
+        const cream = col(pal, 'secondary', '#fff9e6');
+        ctx.fillStyle = cream;
+        ctx.fillRect(0, 0, W, H);
+        // Classic retro diner vertical stripes
+        ctx.fillStyle = mint;
+        for (let x = 0; x < W; x += 64) {
+          ctx.fillRect(x, 0, 32, H);
+        }
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        // Whipped cream scallop border
+        drawScallopBorder(ctx, 86, 118, 728, 830, 30, 17, '#ffffff');
+        ctx.save();
+        roundedRectPath(ctx, 86, 118, 728, 830, 34);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.stroke();
+        ctx.strokeStyle = '#f0295a';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+
+        // Glossy double cherries on corners!
+        drawCherryPair(ctx, 112, 134, 96, -0.18);
+        drawCherryPair(ctx, 792, 926, 98, 0.16);
+        drawSparkle4(ctx, 792, 136, 28, '#ffe047', '#f0295a');
+        drawMiniHeart(ctx, 108, 922, 48, '#f0295a', '#ffffff', 4, -0.2);
+
+        drawCaptionBadge(ctx, W / 2, H - 90, caption, {
+          fontSize: 34,
+          font: '900 34px "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif',
+          pillBg: '#fffdf4',
+          pillStroke: '#f0295a',
+          pillStrokeW: 5,
+          textColor: '#d91f4e'
+        });
+      }
+    },
+
+    // 19. 人魚のシャボン玉 (90s Pastel Soap Bubbles & Mermaid)
+    {
+      id: 'bubble-mermaid',
+      name: '人魚のシャボン玉',
+      defaultCaption: '♡ マーメイドメモリー ♡',
+      photoBox: { x: 86, y: 120, w: 728, h: 830 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 86, 120, 728, 830, 44);
+      },
+      drawBg(ctx, W, H, pal) {
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, col(pal, 'primary', '#7ceeff'));
+        g.addColorStop(0.5, col(pal, 'secondary', '#d9c7ff'));
+        g.addColorStop(1, col(pal, 'accent', '#fface3'));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        // Iridescent white pearl window
+        ctx.save();
+        roundedRectPath(ctx, 86, 120, 728, 830, 44);
+        ctx.shadowColor = 'rgba(255,255,255,0.9)';
+        ctx.shadowBlur = 18;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 16;
+        ctx.stroke();
+        ctx.restore();
+
+        // Floating rainbow translucent soap bubbles!
+        const bubbles = [
+          [104, 134, 52], [174, 96, 28], [798, 150, 48], [828, 224, 24],
+          [92, 680, 32], [818, 560, 34], [110, 916, 56], [190, 954, 26],
+          [792, 922, 50], [724, 962, 24]
+        ];
+        bubbles.forEach(([bx, by, br]) => drawSoapBubble(ctx, bx, by, br));
+
+        drawSparkle4(ctx, 738, 100, 24, '#ffffff', '#70cfff');
+        drawSparkle4(ctx, 130, 825, 22, '#fff599', '#ff82cc');
+
+        drawCaptionBadge(ctx, W / 2, H - 90, caption, {
+          fontSize: 34,
+          font: '900 34px "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif',
+          pillBg: 'rgba(255,255,255,0.88)',
+          pillStroke: '#72d8ff',
+          pillStrokeW: 4,
+          textColor: '#8d5ae8'
+        });
+      }
+    },
+
+    // 20. 指名手配 WANTED (Classic 90s Comedy Purikura Poster!)
+    {
+      id: 'wanted-poster',
+      name: '指名手配 WANTED',
+      defaultCaption: 'かわいすぎ罪・賞金100万円',
+      photoBox: { x: 102, y: 214, w: 696, h: 702 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 102, 214, 696, 702, 8);
+      },
+      drawBg(ctx, W, H, pal) {
+        const g = ctx.createRadialGradient(W / 2, H / 2, 120, W / 2, H / 2, 740);
+        g.addColorStop(0, col(pal, 'secondary', '#f7e5c0'));
+        g.addColorStop(1, col(pal, 'primary', '#cfa36e'));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Vintage poster double border
+        ctx.strokeStyle = '#523018';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(34, 34, W - 68, H - 68);
+        ctx.lineWidth = 3;
+        ctx.strokeRect(50, 50, W - 100, H - 100);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const brown = '#4a2812';
+        ctx.save();
+        roundedRectPath(ctx, 102, 214, 696, 702, 8);
+        ctx.strokeStyle = brown;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+
+        // Bold WANTED header
+        ctx.fillStyle = brown;
+        ctx.font = '900 94px "Dela Gothic One", "Shippori Mincho", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('WANTED', W / 2, 124);
+
+        ctx.font = '800 24px "Shippori Mincho", serif';
+        ctx.fillText('★  DEAD OR CUTE  ★', W / 2, 184);
+
+        // Decorative corner stars
+        drawStar(ctx, 102, 122, 24, 11, 5, brown, null, 0, 0);
+        drawStar(ctx, W - 102, 122, 24, 11, 5, brown, null, 0, 0);
+
+        // Bottom reward line
+        ctx.strokeStyle = brown;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(110, 956);
+        ctx.lineTo(W - 110, 956);
+        ctx.stroke();
+        ctx.restore();
+
+        drawCaptionBadge(ctx, W / 2, H - 110, caption, {
+          fontSize: 36,
+          font: '900 36px "Dela Gothic One", "Shippori Mincho", serif',
+          textColor: '#8c1d18',
+          textStroke: '#f7e5c0',
+          textStrokeW: 6
+        });
+      }
+    },
+
+    // 21. 90sティーン雑誌表紙 (90s Japanese Fashion Magazine Cover!)
+    {
+      id: 'magazine-cover',
+      name: '90s雑誌の表紙',
+      defaultCaption: 'PURI★POP 8月号',
+      photoBox: { x: 46, y: 46, w: 808, h: 1048 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 46, 46, 808, 1048, 18);
+      },
+      drawBg(ctx, W, H, pal) {
+        ctx.fillStyle = col(pal, 'primary', '#ff5ea8');
+        ctx.fillRect(0, 0, W, H);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const pink = col(pal, 'accent', '#ff2e8c');
+        // Crisp glossy magazine outer border
+        ctx.save();
+        roundedRectPath(ctx, 46, 46, 808, 1048, 18);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 14;
+        ctx.stroke();
+
+        // Big magazine masthead at top
+        drawCaptionBadge(ctx, W / 2, 134, caption || 'PURI★POP', {
+          fontSize: 74,
+          font: '900 74px "Dela Gothic One", "Mochiy Pop One", sans-serif',
+          textColor: pink,
+          textStroke: '#ffffff',
+          textStrokeW: 16,
+          shadow: 'rgba(60, 10, 40, 0.35)'
+        });
+
+        // Side magazine headline teasers (authentic 90s teen mag energy!)
+        ctx.font = '900 30px "Mochiy Pop One", "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 10;
+        ctx.strokeText('この夏の流行', 74, 300);
+        ctx.fillStyle = '#ffdf29';
+        ctx.fillText('この夏の流行', 74, 300);
+        ctx.strokeText('ぜ〜んぶ特集★', 74, 344);
+        ctx.fillStyle = pink;
+        ctx.fillText('ぜ〜んぶ特集★', 74, 344);
+
+        ctx.textAlign = 'right';
+        ctx.strokeText('超盛れるテク', W - 74, 790);
+        ctx.fillStyle = '#24c8ff';
+        ctx.fillText('超盛れるテク', W - 74, 790);
+        ctx.strokeText('100連発っ!!', W - 74, 834);
+        ctx.fillStyle = pink;
+        ctx.fillText('100連発っ!!', W - 74, 834);
+
+        // Yellow starburst price sticker
+        drawStarburst(ctx, W - 156, 280, 76, 56, 14, '#ffe135', '#ffffff');
+        ctx.fillStyle = '#d91c5c';
+        ctx.font = '900 22px "M PLUS Rounded 1c", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('特別定価', W - 156, 266);
+        ctx.font = '900 30px "Dela Gothic One", sans-serif';
+        ctx.fillText('300円', W - 156, 298);
+
+        // Magazine barcode at bottom-left
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(74, H - 158, 152, 82);
+        ctx.fillStyle = '#221c26';
+        for (let bx = 86; bx < 214; bx += 7) {
+          const bw = ((bx * 3) % 5) === 0 ? 4 : 2;
+          ctx.fillRect(bx, H - 148, bw, 52);
+        }
+        ctx.font = '700 14px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('4910097080300', 150, H - 84);
+        ctx.restore();
+      }
+    },
+
+    // 22. 夏祭り＆うちあげ花火 (Summer Festival Fireworks Night)
+    {
+      id: 'hanabi-yukata',
+      name: '夏祭り＆花火',
+      defaultCaption: '夏祭りの思い出☆',
+      photoBox: { x: 84, y: 122, w: 732, h: 830 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 84, 122, 732, 830, 26);
+      },
+      drawBg(ctx, W, H) {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#0b1033');
+        g.addColorStop(0.55, '#1a205c');
+        g.addColorStop(1, '#3b1d52');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const gold = '#ffd859';
+        ctx.save();
+        roundedRectPath(ctx, 84, 122, 732, 830, 26);
+        ctx.strokeStyle = gold;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+
+        // Colorful bursting summer fireworks!
+        drawFirework(ctx, 114, 134, 88, '#ff5ca8', '#ffe359');
+        drawFirework(ctx, 790, 154, 76, '#4deeff', '#ffffff');
+        drawFirework(ctx, 788, 926, 90, '#ffaa47', '#ff5ca8');
+        drawFirework(ctx, 108, 928, 70, '#78ffbe', '#ffe359');
+
+        drawCaptionBadge(ctx, W / 2, H - 88, caption, {
+          fontSize: 38,
+          font: '800 38px "Shippori Mincho", "Mochiy Pop One", serif',
+          pillBg: 'rgba(18, 22, 62, 0.88)',
+          pillStroke: gold,
+          pillStrokeW: 4,
+          textColor: '#fff5b8',
+          shadow: '#ff5ca8'
+        });
+      }
+    },
+
+    // 23. ファンシーくまちゃん (90s Fancy Stationery Teddy & Stripes)
+    {
+      id: 'pastel-bear',
+      name: 'ファンシーくま',
+      defaultCaption: '♡ ファンシーデイズ ♡',
+      photoBox: { x: 86, y: 118, w: 728, h: 830 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 86, 118, 728, 830, 36);
+      },
+      drawBg(ctx, W, H, pal) {
+        const bg1 = col(pal, 'secondary', '#fff4d4');
+        const bg2 = col(pal, 'primary', '#ffb8da');
+        ctx.fillStyle = bg1;
+        ctx.fillRect(0, 0, W, H);
+        // Cute diagonal pastel candy stripes
+        ctx.save();
+        ctx.strokeStyle = bg2;
+        ctx.lineWidth = 34;
+        for (let i = -H; i < W + H; i += 84) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + H, H);
+          ctx.stroke();
+        }
+        ctx.restore();
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        const pink = col(pal, 'accent', '#ff64aa');
+        ctx.save();
+        roundedRectPath(ctx, 86, 118, 728, 830, 36);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 22;
+        ctx.stroke();
+        ctx.strokeStyle = pink;
+        ctx.lineWidth = 5;
+        ctx.setLineDash([12, 8]);
+        ctx.stroke();
+        ctx.restore();
+
+        // Adorable 90s fancy teddy bear heads peeking from corners!
+        drawTeddyHead(ctx, 118, 134, 128, -0.18);
+        drawTeddyHead(ctx, 784, 916, 132, 0.16);
+        drawMiniHeart(ctx, 790, 140, 56, pink, '#ffffff', 5, 0.22);
+        drawMiniHeart(ctx, 112, 922, 54, '#ffe052', '#ffffff', 5, -0.2);
+        drawSparkle4(ctx, 212, 86, 22, '#ffffff', pink);
+
+        drawCaptionBadge(ctx, W / 2, H - 90, caption, {
+          fontSize: 35,
+          font: '700 35px "Hachi Maru Pop", "M PLUS Rounded 1c", sans-serif',
+          pillBg: '#fffdf7',
+          pillStroke: pink,
+          pillStrokeW: 5,
+          textColor: '#c9387a'
+        });
+      }
+    },
+
+    // 24. 冬の雪の結晶＆イルミ (90s Winter Snow Crystals & Glow)
+    {
+      id: 'snow-xmas',
+      name: '雪の結晶＆イルミ',
+      defaultCaption: '❄ 冬のメモリー ❄',
+      photoBox: { x: 84, y: 120, w: 732, h: 832 },
+      clipPath(ctx) {
+        roundedRectPath(ctx, 84, 120, 732, 832, 32);
+      },
+      drawBg(ctx, W, H, pal) {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, col(pal, 'primary', '#3a7bd5'));
+        g.addColorStop(0.5, col(pal, 'secondary', '#98d6ff'));
+        g.addColorStop(1, '#d8c4ff');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+
+        // Warm golden illumination bokeh orbs
+        const orbs = [
+          [70, 260, 42], [835, 340, 48], [60, 720, 38], [840, 760, 44],
+          [260, 62, 30], [640, 68, 34]
+        ];
+        orbs.forEach(([ox, oy, or]) => {
+          ctx.fillStyle = 'rgba(255, 240, 175, 0.36)';
+          ctx.beginPath();
+          ctx.arc(ox, oy, or, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      },
+      drawOverlay(ctx, W, H, pal, caption) {
+        ctx.save();
+        roundedRectPath(ctx, 84, 120, 732, 832, 32);
+        ctx.shadowColor = 'rgba(255,255,255,0.95)';
+        ctx.shadowBlur = 20;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 18;
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp geometric snow crystals
+        drawSnowflake(ctx, 108, 134, 52, '#ffffff');
+        drawSnowflake(ctx, 796, 138, 44, '#e6f7ff');
+        drawSnowflake(ctx, 790, 926, 56, '#ffffff');
+        drawSnowflake(ctx, 108, 922, 42, '#fff5cc');
+        drawSnowflake(ctx, 840, 520, 26, '#ffffff');
+        drawSnowflake(ctx, 60, 480, 24, '#ffffff');
+
+        drawCaptionBadge(ctx, W / 2, H - 90, caption, {
+          fontSize: 36,
+          font: '800 36px "Shippori Mincho", "M PLUS Rounded 1c", serif',
+          pillBg: 'rgba(255,255,255,0.92)',
+          pillStroke: '#6ebeff',
+          pillStrokeW: 4,
+          textColor: '#2d62b5'
+        });
+      }
     }
   ];
+
+  // Frame categories for fast filtering across 24 frames
+  Purikura.FRAME_CATEGORIES = [
+    { id: 'all', label: 'ぜんぶ' },
+    { id: 'cute', label: '定番・かわいい' },
+    { id: 'retro', label: '90sネタ・雑誌' },
+    { id: 'season', label: 'きせつ・和風' },
+    { id: 'cutout', label: 'くり抜き窓' }
+  ];
+
+  const FRAME_CAT_MAP = {
+    'classic-club': 'cute',
+    'gingham-ichigo': 'cute',
+    'rainbow-dream': 'cute',
+    'tartan-school': 'cute',
+    'cherry-cream': 'cute',
+    'bubble-mermaid': 'cute',
+    'pastel-bear': 'cute',
+    'arcade-pixel': 'retro',
+    'puricho-note': 'retro',
+    'harajuku-checker': 'retro',
+    'leopard-gal': 'retro',
+    'film-35mm': 'retro',
+    'win95-desktop': 'retro',
+    'wanted-poster': 'retro',
+    'magazine-cover': 'retro',
+    'hibiscus-summer': 'season',
+    'sakura-kacho': 'season',
+    'neon-starry': 'season',
+    'sunflower-sky': 'season',
+    'hanabi-yukata': 'season',
+    'snow-xmas': 'season',
+    'heart-cutout': 'cutout',
+    'angel-dream': 'cutout',
+    'star-cutout': 'cutout'
+  };
+
+  Purikura.FRAMES.forEach((f) => {
+    f.category = FRAME_CAT_MAP[f.id] || 'cute';
+  });
 
   // Glossy thermal sticker sheen & subtle outer cut-edge border
   Purikura.drawStickerSheen = function (ctx, W, H) {

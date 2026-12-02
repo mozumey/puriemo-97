@@ -1,4 +1,4 @@
-const CACHE_NAME = 'puriemo-97-v2';
+const CACHE_NAME = 'puriemo-97-v3';
 const APP_SHELL = [
   './',
   './index.html',

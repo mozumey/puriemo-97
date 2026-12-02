@@ -602,6 +602,13 @@ html, body {
 }
 
 /* Frame Grid */
+.frame-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 9px;
+}
+
 .frame-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1309,6 +1316,21 @@ html, body {
     max-height: 35vh;
   }
   /* Horizontal swipeable frame carousel right under the pinned photo! */
+  .frame-cats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-bottom: 6px;
+  }
+  .frame-cats::-webkit-scrollbar {
+    display: none;
+  }
+  .frame-cats .cat-btn {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 10.5px;
+  }
   .frame-grid {
     display: flex;
     flex-wrap: nowrap;
