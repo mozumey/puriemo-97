@@ -44,24 +44,24 @@
     <div class="header-actions">
       <label class="btn btn-upload" for="photo-input">
         <span class="btn-icon">📷</span>
-        <span>写真をえらぶ</span>
+        <span>写真<span class="hide-sm">をえらぶ</span></span>
         <input id="photo-input" type="file" accept="image/*" hidden>
       </label>
 
       <button id="btn-random" class="btn btn-magic" type="button" title="枠・エモ画質・文字をいい感じにおまかせ組み合わせ">
         <span class="btn-icon">✨</span>
-        <span>おまかせエモ</span>
+        <span class="hide-xs">おまかせ<span class="hide-sm">エモ</span></span>
       </button>
 
       <div class="sheet-switcher" role="group" aria-label="出力レイアウト">
-        <button class="sheet-btn is-active" data-sheet="1" type="button">1枚</button>
-        <button class="sheet-btn" data-sheet="4" type="button">4分割</button>
-        <button class="sheet-btn" data-sheet="16" type="button">16分割</button>
+        <button class="sheet-btn is-active" data-sheet="1" type="button">1<span class="hide-sm">枚</span></button>
+        <button class="sheet-btn" data-sheet="4" type="button">4<span class="hide-sm">分割</span></button>
+        <button class="sheet-btn" data-sheet="16" type="button">16<span class="hide-sm">分割</span></button>
       </div>
 
       <button id="btn-export" class="btn btn-save" type="button">
         <span class="btn-icon">💾</span>
-        <span>保存 (PNG)</span>
+        <span>保存<span class="hide-sm"> (PNG)</span></span>
       </button>
     </div>
   </header>
@@ -127,12 +127,6 @@
             <button id="btn-sel-delete" class="chip-btn chip-danger" type="button" title="削除 (Delete)">削除</button>
           </div>
         </div>
-      </div>
-
-      <!-- Quick sample switcher under bezel -->
-      <div class="sample-strip">
-        <span class="sample-strip-label">写真がないときはお試し写真で遊べるよ♪</span>
-        <div class="sample-buttons" id="sample-buttons"></div>
       </div>
     </section>
 
@@ -402,6 +396,30 @@
       </div>
     </aside>
   </main>
+
+  <!-- Mobile / iPhone Save to Photos Modal -->
+  <div class="save-modal is-hidden" id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="save-modal-backdrop" id="save-modal-backdrop"></div>
+    <div class="save-modal-card">
+      <div class="save-modal-head">
+        <h2 id="save-modal-title">📸 写真フォルダに保存しよう</h2>
+        <button id="btn-save-modal-close" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <p class="save-modal-guide" id="save-modal-guide">
+        下の<strong>「写真に保存する」</strong>を押して共有メニューから<strong>「画像を保存」</strong>を選ぶか、<strong>画像を長押し →「"写真"に保存」</strong>でカメラロールに入ります♪
+      </p>
+      <div class="save-preview-wrap">
+        <img id="save-preview-img" class="save-preview-img" alt="完成したプリクラ画像">
+      </div>
+      <div class="save-modal-actions">
+        <button id="btn-native-share" class="btn btn-upload" type="button">
+          <span>📤</span>
+          <span>写真に保存する（共有メニュー）</span>
+        </button>
+        <button id="btn-file-download" class="btn btn-soft" type="button">ファイルとして保存</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

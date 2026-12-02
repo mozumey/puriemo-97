@@ -594,7 +594,6 @@
         state.isUserPhoto = true;
         state.photoTransform = { offsetX: 0, offsetY: 0, zoom: 1, rotation: 0 };
         $('photo-zoom').value = 1;
-        updateSamplePills();
         render();
         showToast('写真をセットしたよ！枠や日本語スタンプでエモくしてね✨');
       };
@@ -814,34 +813,6 @@
     });
   }
 
-  function buildSampleButtons() {
-    const wrap = $('sample-buttons');
-    wrap.innerHTML = '';
-    P.SAMPLES.forEach((s) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'sample-pill' + (!state.isUserPhoto && state.sampleId === s.id ? ' is-active' : '');
-      btn.dataset.sampleId = s.id;
-      btn.textContent = s.label;
-      btn.addEventListener('click', () => {
-        state.sampleId = s.id;
-        state.photo = null;
-        state.isUserPhoto = false;
-        state.photoTransform = { offsetX: 0, offsetY: 0, zoom: 1, rotation: 0 };
-        $('photo-zoom').value = 1;
-        updateSamplePills();
-        render();
-      });
-      wrap.appendChild(btn);
-    });
-  }
-
-  function updateSamplePills() {
-    document.querySelectorAll('.sample-pill').forEach((el) => {
-      el.classList.toggle('is-active', !state.isUserPhoto && el.dataset.sampleId === state.sampleId);
-    });
-  }
-
   function syncSelectedBar() {
     const sel = getSelectedItem();
     const bar = $('selected-bar');
@@ -989,8 +960,77 @@
   }
 
   // =========================================================================
-  // PNG Export
+  // PNG Export (Desktop direct download / iPhone & Mobile Photos library!)
   // =========================================================================
+
+  let pendingExport = null;
+
+  function isMobileDevice() {
+    const ua = navigator.userAgent || '';
+    const isIOS = /iP(hone|ad|od)/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    return isIOS || isAndroid;
+  }
+
+  function canvasToPngBundle(canvas, filename) {
+    const dataUrl = canvas.toDataURL('image/png');
+    const b64 = dataUrl.split(',')[1];
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    const blob = new Blob([bytes], { type: 'image/png' });
+    const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;
+    return { dataUrl, blob, file, filename };
+  }
+
+  function triggerFileDownload(bundle) {
+    const url = URL.createObjectURL(bundle.blob);
+    const link = document.createElement('a');
+    link.download = bundle.filename;
+    link.href = url;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(`保存したよ💾（${state.sheetMode === 1 ? '1枚高画質' : state.sheetMode + '分割シート'}）`);
+  }
+
+  function openSaveModal(bundle, canShareFile) {
+    $('save-preview-img').src = bundle.dataUrl;
+    $('btn-native-share').style.display = canShareFile ? '' : 'none';
+    $('save-modal-guide').innerHTML = canShareFile
+      ? '下の<strong>「写真に保存する」</strong>→<strong>「画像を保存」</strong>、または<strong>上の画像を長押し →「"写真"に保存」</strong>でiPhoneの写真フォルダに入ります♪'
+      : '<strong>上の画像を長押し →「"写真"に保存」</strong>を選ぶと、iPhoneの写真フォルダ（カメラロール）に保存できます♪';
+    $('save-modal').classList.remove('is-hidden');
+  }
+
+  function closeSaveModal() {
+    $('save-modal').classList.add('is-hidden');
+  }
+
+  function shareBundleToPhotos(bundle, openModalOnDismiss) {
+    if (!bundle || !bundle.file || !navigator.share) {
+      openSaveModal(bundle, false);
+      return;
+    }
+    showToast('共有メニューの「画像を保存」で写真フォルダに入るよ📸');
+    // IMPORTANT: Pass ONLY { files } (no title/text/url) so iOS Share Sheet always shows "画像を保存" (Save Image)!
+    navigator
+      .share({ files: [bundle.file] })
+      .then(() => {
+        closeSaveModal();
+        showToast('写真フォルダに保存できたよ📸');
+      })
+      .catch((err) => {
+        if (err && err.name === 'AbortError') {
+          if (openModalOnDismiss) openSaveModal(bundle, true);
+        } else {
+          openSaveModal(bundle, false);
+        }
+      });
+  }
 
   function exportPNG() {
     renderSingleSticker(masterCtx, false);
@@ -1003,31 +1043,25 @@
     const ts = new Date();
     const stamp = `${ts.getFullYear()}${String(ts.getMonth() + 1).padStart(2, '0')}${String(ts.getDate()).padStart(2, '0')}_${String(ts.getHours()).padStart(2, '0')}${String(ts.getMinutes()).padStart(2, '0')}`;
     const filename = `puriemo97_${frame.id}_${state.sheetMode}cut_${stamp}.png`;
-    const msg = `保存したよ💾（${state.sheetMode === 1 ? '1枚高画質' : state.sheetMode + '分割シート'}）`;
+    const bundle = canvasToPngBundle(outCanvas, filename);
+    pendingExport = bundle;
 
-    const triggerDownload = (href, revokeLater) => {
-      const link = document.createElement('a');
-      link.download = filename;
-      link.href = href;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      if (revokeLater) setTimeout(() => URL.revokeObjectURL(href), 4000);
-      showToast(msg);
-    };
-
-    if (outCanvas.toBlob) {
-      outCanvas.toBlob((blob) => {
-        if (!blob) {
-          triggerDownload(outCanvas.toDataURL('image/png'), false);
-          return;
-        }
-        const url = URL.createObjectURL(blob);
-        triggerDownload(url, true);
-      }, 'image/png');
-    } else {
-      triggerDownload(outCanvas.toDataURL('image/png'), false);
+    if (isMobileDevice()) {
+      const canShareFile = Boolean(
+        bundle.file &&
+          navigator.share &&
+          navigator.canShare &&
+          navigator.canShare({ files: [bundle.file] })
+      );
+      if (canShareFile) {
+        shareBundleToPhotos(bundle, true);
+      } else {
+        openSaveModal(bundle, false);
+      }
+      return;
     }
+
+    triggerFileDownload(bundle);
   }
 
   // =========================================================================
@@ -1056,6 +1090,19 @@
     // Header actions
     $('btn-random').addEventListener('click', runOmakase);
     $('btn-export').addEventListener('click', exportPNG);
+
+    // Save modal actions (iPhone / mobile save to Photos)
+    $('btn-save-modal-close').addEventListener('click', closeSaveModal);
+    $('save-modal-backdrop').addEventListener('click', closeSaveModal);
+    $('btn-native-share').addEventListener('click', () => {
+      if (pendingExport) shareBundleToPhotos(pendingExport, false);
+    });
+    $('btn-file-download').addEventListener('click', () => {
+      if (pendingExport) {
+        triggerFileDownload(pendingExport);
+        closeSaveModal();
+      }
+    });
     document.querySelectorAll('.sheet-btn').forEach((btn) => {
       btn.addEventListener('click', () => setSheetMode(Number(btn.dataset.sheet)));
     });
@@ -1339,7 +1386,6 @@
   // =========================================================================
 
   function init() {
-    buildSampleButtons();
     buildFrameThumbnails();
     buildFilterPresets();
     buildPhraseLibrary();
