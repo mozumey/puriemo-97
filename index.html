@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ff5ca8">
+  <meta name="description" content="写真をアップして懐かしの初期プリクラ枠・エモ画質・日本語スタンプ・16分割シールで仕上げる平成初期プリクラ風メーカー">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ぷりえも'97">
+  <meta property="og:title" content="ぷりえも '97 — 平成初期プリクラ風メーカー">
+  <meta property="og:description" content="写真をアップして懐かしの初期プリクラ枠・エモ画質・日本語スタンプ・16分割シールでエモく仕上げよう✨">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="icons/ogp.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>ぷりえも '97 — 平成初期プリクラ風メーカー</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DotGothic16&family=Hachi+Maru+Pop&family=M+PLUS+Rounded+1c:wght@500;700;900&family=Mochiy+Pop+One&family=Shippori+Mincho:wght@600;800&family=Yomogi&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="samples.js" defer></script>
+  <script src="filters.js" defer></script>
+  <script src="frames.js" defer></script>
+  <script src="stamps.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <header class="booth-header">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <span class="sparkle">★</span>
+      </div>
+      <div class="brand-text">
+        <h1>ぷりえも <span class="year-tag">'97</span></h1>
+        <p class="brand-sub">平成初期プリクラ風フレーム＆落書きメーカー</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <label class="btn btn-upload" for="photo-input">
+        <span class="btn-icon">📷</span>
+        <span>写真をえらぶ</span>
+        <input id="photo-input" type="file" accept="image/*" hidden>
+      </label>
+
+      <button id="btn-random" class="btn btn-magic" type="button" title="枠・エモ画質・文字をいい感じにおまかせ組み合わせ">
+        <span class="btn-icon">✨</span>
+        <span>おまかせエモ</span>
+      </button>
+
+      <div class="sheet-switcher" role="group" aria-label="出力レイアウト">
+        <button class="sheet-btn is-active" data-sheet="1" type="button">1枚</button>
+        <button class="sheet-btn" data-sheet="4" type="button">4分割</button>
+        <button class="sheet-btn" data-sheet="16" type="button">16分割</button>
+      </div>
+
+      <button id="btn-export" class="btn btn-save" type="button">
+        <span class="btn-icon">💾</span>
+        <span>保存 (PNG)</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left / Center: Interactive Purikura Stage -->
+    <section class="stage-column" aria-label="プリクラプレビュー">
+      <div class="booth-bezel" id="drop-zone">
+        <div class="bezel-top-bar">
+          <div class="booth-lights" aria-hidden="true">
+            <span class="led led-pink"></span>
+            <span class="led led-yellow"></span>
+            <span class="led led-cyan"></span>
+          </div>
+          <span class="bezel-label" id="current-frame-label">初代プリント倶楽部</span>
+          <span class="bezel-hint" id="stage-mode-badge">ドラッグで写真位置を調整</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="main-canvas" width="900" height="1140" aria-label="プリクラ編集キャンバス"></canvas>
+          <div class="drop-overlay" id="drop-overlay" aria-hidden="true">
+            <div class="drop-card">
+              <span class="drop-emoji">📸</span>
+              <strong>ここに写真をドロップ！</strong>
+              <span>JPEG / PNG / WebP 対応・貼り付け(⌘V)もOK</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contextual quick bar below canvas -->
+        <div class="stage-toolbar">
+          <div class="toolbar-group photo-controls">
+            <span class="mini-label">写真調整</span>
+            <button id="btn-zoom-out" class="icon-btn" type="button" title="写真を縮小">−</button>
+            <input id="photo-zoom" type="range" min="0.5" max="2.8" step="0.02" value="1" aria-label="写真ズーム">
+            <button id="btn-zoom-in" class="icon-btn" type="button" title="写真を拡大">＋</button>
+            <button id="btn-photo-rot-l" class="icon-btn" type="button" title="左に少し傾ける">↺</button>
+            <button id="btn-photo-rot-r" class="icon-btn" type="button" title="右に少し傾ける">↻</button>
+            <button id="btn-photo-reset" class="chip-btn" type="button" title="写真の位置とサイズをリセット">位置リセット</button>
+          </div>
+
+          <div class="toolbar-group utility-controls">
+            <button id="btn-undo" class="chip-btn" type="button" title="元に戻す (⌘Z)" disabled>↩ 戻す</button>
+            <button id="btn-compare" class="chip-btn" type="button" title="押している間だけ元の写真を表示">👁 元画像</button>
+            <button id="btn-clear-deco" class="chip-btn chip-danger" type="button" title="置いた文字・デコ・落書きをすべて消す">デコ全消し</button>
+          </div>
+        </div>
+
+        <!-- Selected overlay item quick inspector (shows when a text/stamp is selected) -->
+        <div class="selected-bar is-hidden" id="selected-bar">
+          <span class="selected-title" id="selected-label">選択中のアイテム</span>
+          <div class="selected-controls">
+            <label class="inline-range">
+              <span>大きさ</span>
+              <input id="sel-scale" type="range" min="0.35" max="2.6" step="0.02" value="1">
+            </label>
+            <label class="inline-range">
+              <span>角度</span>
+              <input id="sel-rotate" type="range" min="-90" max="90" step="1" value="0">
+            </label>
+            <button id="btn-sel-front" class="chip-btn" type="button" title="最前面へ">前面へ</button>
+            <button id="btn-sel-dup" class="chip-btn" type="button" title="複製">複製</button>
+            <button id="btn-sel-delete" class="chip-btn chip-danger" type="button" title="削除 (Delete)">削除</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick sample switcher under bezel -->
+      <div class="sample-strip">
+        <span class="sample-strip-label">写真がないときはお試し写真で遊べるよ♪</span>
+        <div class="sample-buttons" id="sample-buttons"></div>
+      </div>
+    </section>
+
+    <!-- Right: Controls Panel -->
+    <aside class="panel-column" aria-label="カスタマイズパネル">
+      <nav class="panel-tabs" role="tablist">
+        <button class="tab-btn is-active" role="tab" aria-selected="true" data-tab="frames" type="button">
+          <span class="tab-ico">🖼️</span>
+          <span>枠</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="text" type="button">
+          <span class="tab-ico">💬</span>
+          <span>日本語文字</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="filter" type="button">
+          <span class="tab-ico">🎞️</span>
+          <span>エモ画質</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="deco" type="button">
+          <span class="tab-ico">🎀</span>
+          <span>デコ</span>
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="pen" type="button">
+          <span class="tab-ico">✏️</span>
+          <span>落書きペン</span>
+        </button>
+      </nav>
+
+      <div class="panel-body">
+        <!-- TAB 1: FRAMES -->
+        <section class="tab-pane is-active" data-pane="frames">
+          <div class="section-head">
+            <h2>レトロプリ枠をえらぶ</h2>
+            <span class="count-pill" id="frame-count-pill">12種類</span>
+          </div>
+          <div class="frame-grid" id="frame-grid"></div>
+
+          <div class="control-card">
+            <h3>枠のカラーアレンジ＆質感</h3>
+            <div class="row-control">
+              <span>テーマ色</span>
+              <div class="swatch-row" id="frame-palette-swatches"></div>
+            </div>
+            <label class="toggle-row">
+              <span>シール光沢＆プリント質感</span>
+              <input id="opt-sticker-sheen" type="checkbox" checked>
+              <span class="switch-ui"></span>
+            </label>
+            <label class="toggle-row">
+              <span>枠に定番ロゴ見出しを表示</span>
+              <input id="opt-frame-caption" type="checkbox" checked>
+              <span class="switch-ui"></span>
+            </label>
+            <div class="row-control" id="frame-caption-input-row">
+              <span>枠ロゴ文言</span>
+              <input id="frame-caption-input" class="text-input" type="text" maxlength="20" placeholder="プリの枠に入るひとこと">
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: JAPANESE TEXT STAMPS & CUSTOM WORDART -->
+        <section class="tab-pane" data-pane="text">
+          <div class="section-head">
+            <h2>日本語メッセージを追加</h2>
+            <span class="helper-note">クリックで配置・ドラッグ移動OK</span>
+          </div>
+
+          <!-- Custom Japanese Text Builder -->
+          <div class="control-card custom-text-card">
+            <h3>好きな日本語を入力してつくる</h3>
+            <div class="custom-input-row">
+              <input id="custom-text-input" class="text-input" type="text" maxlength="24" placeholder="例：放課後の思い出♡、渋谷でプリ♪">
+              <button id="btn-add-custom-text" class="btn btn-mini-pink" type="button">追加＋</button>
+            </div>
+
+            <div class="style-grid">
+              <label class="mini-field">
+                <span>フォント</span>
+                <select id="text-font-select" class="select-input">
+                  <option value="pop">極太ポップ（プリ見出し）</option>
+                  <option value="round">まる文字（定番かわいい）</option>
+                  <option value="hand">手書きペン（落書き風）</option>
+                  <option value="cute">ゆるふわ丸字（平成ギャル）</option>
+                  <option value="pixel">ドット文字（ゲーセン風）</option>
+                  <option value="mincho">エモ明朝（切ない系）</option>
+                </select>
+              </label>
+
+              <label class="mini-field">
+                <span>文字デコ</span>
+                <select id="text-style-select" class="select-input">
+                  <option value="white-outline">白フチポップ</option>
+                  <option value="double-outline">二重フチ立体</option>
+                  <option value="rainbow">90sレインボー</option>
+                  <option value="neon">ネオン発光</option>
+                  <option value="ribbon">リボン帯つき</option>
+                  <option value="bubble">ふきだし枠</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="row-control">
+              <span>文字色</span>
+              <div class="swatch-row" id="text-color-swatches"></div>
+            </div>
+
+            <div class="row-control">
+              <span>向き</span>
+              <div class="seg-control">
+                <button class="seg-btn is-active" data-dir="horizontal" type="button">横書き</button>
+                <button class="seg-btn" data-dir="vertical" type="button">縦書き</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Curated Japanese Phrases -->
+          <div class="control-card">
+            <h3>ワンタップ定番フレーズ集</h3>
+            <div class="phrase-cats" id="phrase-cats"></div>
+            <div class="phrase-grid" id="phrase-grid"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: EMO 90s PHOTO FILTER & DATE STAMP -->
+        <section class="tab-pane" data-pane="filter">
+          <div class="section-head">
+            <h2>90年代エモ画質フィルター</h2>
+            <span class="helper-note">当時の昇華プリント風</span>
+          </div>
+
+          <div class="filter-preset-grid" id="filter-preset-grid"></div>
+
+          <div class="control-card">
+            <h3>エモ度微調整</h3>
+            <label class="slider-row">
+              <span>フラッシュ白飛び・ハイキー</span>
+              <input id="flt-flash" type="range" min="0" max="100" value="42">
+              <output id="flt-flash-val">42</output>
+            </label>
+            <label class="slider-row">
+              <span>ほわっとソフトフォーカス</span>
+              <input id="flt-soft" type="range" min="0" max="100" value="38">
+              <output id="flt-soft-val">38</output>
+            </label>
+            <label class="slider-row">
+              <span>レトロ色あせ・ノスタルジー</span>
+              <input id="flt-fade" type="range" min="0" max="100" value="40">
+              <output id="flt-fade-val">40</output>
+            </label>
+            <label class="slider-row">
+              <span>プリント粒子＆ざらつき</span>
+              <input id="flt-grain" type="range" min="0" max="100" value="32">
+              <output id="flt-grain-val">32</output>
+            </label>
+            <label class="slider-row">
+              <span>CCD色かぶり（緑〜桃）</span>
+              <input id="flt-tint" type="range" min="-50" max="50" value="-8">
+              <output id="flt-tint-val">-8</output>
+            </label>
+          </div>
+
+          <div class="control-card">
+            <h3>日付スタンプ（デジカメ＆プリ風）</h3>
+            <label class="toggle-row">
+              <span>日付スタンプを入れる</span>
+              <input id="opt-date-enabled" type="checkbox" checked>
+              <span class="switch-ui"></span>
+            </label>
+            <div class="row-control">
+              <span>表記</span>
+              <select id="date-format-select" class="select-input">
+                <option value="heisei97">'97 08 15（90sLED風）</option>
+                <option value="heisei-kanji">平成9年8月15日</option>
+                <option value="today-90s">今日の日付（90s表記）</option>
+                <option value="today-jp">今日の日付（日本語）</option>
+                <option value="custom">好きな日付を入力</option>
+              </select>
+            </div>
+            <div class="row-control is-hidden" id="custom-date-row">
+              <span>自由日付</span>
+              <input id="custom-date-input" class="text-input" type="text" maxlength="16" value="'98 07 24">
+            </div>
+            <div class="row-control">
+              <span>位置</span>
+              <div class="seg-control" id="date-pos-group">
+                <button class="seg-btn is-active" data-datepos="br" type="button">右下</button>
+                <button class="seg-btn" data-datepos="bl" type="button">左下</button>
+                <button class="seg-btn" data-datepos="tr" type="button">右上</button>
+              </div>
+            </div>
+            <div class="row-control">
+              <span>色</span>
+              <div class="swatch-row" id="date-color-swatches"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: DECO STAMPS -->
+        <section class="tab-pane" data-pane="deco">
+          <div class="section-head">
+            <h2>キラキラ・レトロデコスタンプ</h2>
+            <span class="helper-note">ポンっと押して動かせるよ</span>
+          </div>
+
+          <div class="control-card">
+            <div class="row-control">
+              <span>スタンプの色</span>
+              <div class="swatch-row" id="deco-color-swatches"></div>
+            </div>
+            <div class="deco-grid" id="deco-grid"></div>
+          </div>
+
+          <div class="control-card">
+            <h3>ワンタッチ仕上げデコ</h3>
+            <p class="small-desc">写真のまわりにキラキラやハートをいい感じに散らすよ✨</p>
+            <div class="quick-scatter-row">
+              <button class="btn btn-soft" data-scatter="sparkle" type="button">✨ キラキラ散らし</button>
+              <button class="btn btn-soft" data-scatter="heart" type="button">♡ ハートいっぱい</button>
+              <button class="btn btn-soft" data-scatter="sakura" type="button">🌸 さくら舞う</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: RAKUGAKI PEN -->
+        <section class="tab-pane" data-pane="pen">
+          <div class="section-head">
+            <h2>プリクラ落書きペン</h2>
+            <span class="helper-note" id="pen-status-pill">OFF</span>
+          </div>
+
+          <div class="control-card">
+            <label class="toggle-row highlight-toggle">
+              <span>✏️ 落書きモードをONにする</span>
+              <input id="opt-pen-mode" type="checkbox">
+              <span class="switch-ui"></span>
+            </label>
+            <p class="small-desc">ONにするとキャンバスの上をなぞって直接落書きできます（OFFにすると写真やスタンプの移動に戻ります）。</p>
+
+            <div class="row-control">
+              <span>ペン種類</span>
+              <div class="pen-type-grid" id="pen-type-grid">
+                <button class="pen-type-btn is-active" data-pentype="outline" type="button">白フチペン</button>
+                <button class="pen-type-btn" data-pentype="neon" type="button">ネオン光彩</button>
+                <button class="pen-type-btn" data-pentype="rainbow" type="button">レインボー</button>
+                <button class="pen-type-btn" data-pentype="sparkle" type="button">キラキラ星</button>
+                <button class="pen-type-btn" data-pentype="stitch" type="button">点線ステッチ</button>
+              </div>
+            </div>
+
+            <div class="row-control">
+              <span>ペン色</span>
+              <div class="swatch-row" id="pen-color-swatches"></div>
+            </div>
+
+            <label class="slider-row">
+              <span>太さ</span>
+              <input id="pen-size" type="range" min="4" max="28" value="12">
+              <output id="pen-size-val">12</output>
+            </label>
+
+            <div class="pen-actions">
+              <button id="btn-pen-undo" class="btn btn-soft" type="button">↩ 1画戻す</button>
+              <button id="btn-pen-clear" class="btn btn-soft-danger" type="button">落書きだけ消す</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
